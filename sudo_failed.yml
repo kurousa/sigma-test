@@ -1,0 +1,15 @@
+title: Failed Sudo Execution
+id: 3697c4ca-1cc9-4e17-8c84-eb7bb7efa4c0
+status: experimental
+description: Detects failed sudo usage via auth logs
+author: Your Name
+date: 2025/12/07
+logsource:
+  product: linux
+  service: auth
+detection:
+  keywords:
+    - 'sudo'
+    - 'FAILED SU'
+  condition: keywords
+level: medium

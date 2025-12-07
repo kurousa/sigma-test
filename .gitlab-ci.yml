@@ -1,0 +1,47 @@
+stages:
+  - test
+  - build
+
+# 実行環境として軽量なPythonイメージを使用
+image: python:3.12-slim
+
+variables:
+  # pipのキャッシュ設定（高速化のため）
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+# 全ジョブ共通の準備：ツールのインストール
+before_script:
+  - pip install sigma-cli
+  # 必要なプラグインをインストール（これを忘れるとCIでコケます）
+  - sigma plugin install elasticsearch
+
+# --- Stage 1: テスト ---
+# ルールの構文チェックを行います。
+# 変換コマンドを空打ちすることで、UUID不正やYAML記述ミスを検出します。
+validate_sigma:
+  stage: test
+  script:
+    - echo "Validating Sigma rules..."
+    - ls -la
+    # 変換結果を /dev/null に捨て、エラーコードだけを判定
+    - sigma convert -t lucene --without-pipeline sudo_failed.yml
+
+# --- Stage 2: ビルド ---
+# テストに通ったルールを、実際にLuceneクエリに変換して保存します。
+convert_to_query:
+  stage: build
+  script:
+    - echo "Converting Sigma rules to Lucene queries..."
+    - mkdir -p dist
+    # 全てのymlファイルを変換し、dist/queries.txt に書き出す
+    - sigma convert -t lucene --without-pipeline -o dist/queries.txt *.yml
+    # コンソールにも表示（デバッグ用）
+    - cat dist/queries.txt
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 week
